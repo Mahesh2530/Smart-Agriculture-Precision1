@@ -134,6 +134,22 @@ The root `netlify.toml` configures the `frontend` directory, Node.js 22, `npm ci
 
 This deployment is frontend-only: Netlify does not run the Java microservices. Without a public API, sign-in and data operations show a clear backend-not-connected message. Once the backend is hosted, add `VITE_API_BASE_URL` to the Netlify site's build environment (the public API Gateway URL, with no trailing slash), redeploy, and configure the Gateway's `FRONTEND_ORIGIN` to the Netlify site origin. Do not put credentials in frontend environment variables; Vite variables are included in browser-visible build output.
 
+## Deploy the backend to Railway
+
+Use the root `compose.railway.yaml` for the backend-only stack; it omits the Netlify frontend and local Mailpit service. Railway supports importing Docker Compose services. Keep the PostgreSQL volume enabled, make only `api-gateway` public on port `8000`, and leave the database, Eureka, and domain services on Railway's private network. The existing `compose.yaml` remains the local development setup.
+
+Set these project variables in Railway before deploying:
+
+```text
+AGRI_DB_USERNAME=<database username>
+AGRI_DB_PASSWORD=<strong database password>
+JWT_SECRET=<random secret of at least 32 bytes>
+```
+
+The Gateway's `FRONTEND_ORIGIN` defaults to `https://smart-agriculture-precision.netlify.app`; override it in Railway if the Netlify site URL changes. The Railway Compose file defaults database and Eureka connections to `postgres.railway.internal` and `eureka-server.railway.internal`; override `AGRI_DB_URL` or `EUREKA_URL` only if Railway assigns different private hostnames. For password-reset email, configure valid `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, and `AUTH_EMAIL_FROM` values in Railway. Without a real SMTP provider, registration and login can work, but OTP email delivery will not. Never use `.env.example` demo credentials in Railway.
+
+After the Gateway is healthy, generate its public domain and set that URL as Netlify's `VITE_API_BASE_URL`, then redeploy the frontend. Railway usage is metered; this full stack runs multiple Java services plus PostgreSQL, so review the usage estimate and limits before deploying.
+
 ## Actuator endpoints
 
 Examples: `http://localhost:8080/actuator/health`, `http://localhost:8088/actuator/info`. An empty `/actuator/info` response means no info metadata has been configured for that service; it is not itself a health failure.
