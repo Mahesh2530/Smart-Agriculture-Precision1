@@ -136,7 +136,7 @@ This deployment is frontend-only: Netlify does not run the Java microservices. W
 
 ## Deploy the backend to Railway
 
-Use the root `compose.railway.yaml` for the backend-only stack; it omits the Netlify frontend and local Mailpit service. Railway supports importing Docker Compose services. Keep the PostgreSQL volume enabled, make only `api-gateway` public on port `8000`, and leave the database, Eureka, and domain services on Railway's private network. The existing `compose.yaml` remains the local development setup.
+Use the root `compose.railway.yaml` for the core backend workflow: PostgreSQL, Eureka, API Gateway, Authentication, Farm, Sensor, Crop, Weather, and Irrigation. It omits the Netlify frontend, local Mailpit, Analytics, Telemetry, and Groundwater for now. Railway supports importing Docker Compose services. Keep the PostgreSQL volume enabled, make only `api-gateway` public on port `8000`, and leave the database, Eureka, and domain services on Railway's private network. The existing `compose.yaml` remains the full local development setup.
 
 Set these project variables in Railway before deploying:
 
@@ -148,7 +148,7 @@ JWT_SECRET=<random secret of at least 32 bytes>
 
 The Gateway's `FRONTEND_ORIGIN` defaults to `https://smart-agriculture-precision.netlify.app`; override it in Railway if the Netlify site URL changes. The Railway Compose file defaults database and Eureka connections to `postgres.railway.internal` and `eureka-server.railway.internal`; override `AGRI_DB_URL` or `EUREKA_URL` only if Railway assigns different private hostnames. For password-reset email, configure valid `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, and `AUTH_EMAIL_FROM` values in Railway. Without a real SMTP provider, registration and login can work, but OTP email delivery will not. Never use `.env.example` demo credentials in Railway.
 
-After the Gateway is healthy, generate its public domain and set that URL as Netlify's `VITE_API_BASE_URL`, then redeploy the frontend. Railway usage is metered; this full stack runs multiple Java services plus PostgreSQL, so review the usage estimate and limits before deploying.
+After the Gateway is healthy, generate its public domain and set that URL as Netlify's `VITE_API_BASE_URL`, then redeploy the frontend. Analytics, telemetry, and groundwater endpoints are not deployed in this reduced configuration, so those frontend features will remain unavailable. Railway usage is metered; even this core stack runs eight Java services plus PostgreSQL, so review the usage estimate and limits before deploying.
 
 ## Actuator endpoints
 

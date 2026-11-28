@@ -107,38 +107,6 @@ services:
     expose:
       - "8085"
 
-  analytics-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: analytics-service
-    environment: *backend-environment
-    depends_on: *backend-dependencies
-    expose:
-      - "8086"
-
-  telemetry-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: telemetry-service
-    environment: *backend-environment
-    depends_on: *backend-dependencies
-    expose:
-      - "8087"
-
-  groundwater-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: groundwater-service
-    environment:
-      <<: *backend-environment
-      GROUNDWATER_RESOURCE_ID: ${GROUNDWATER_RESOURCE_ID:-b57798f7-9a87-423f-9b99-c7d15eacc902}
-    depends_on: *backend-dependencies
-    expose:
-      - "8088"
-
   api-gateway:
     build:
       <<: *backend-build
