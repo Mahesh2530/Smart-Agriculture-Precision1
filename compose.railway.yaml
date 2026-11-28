@@ -1,19 +1,3 @@
-x-backend-build: &backend-build
-  context: .
-  dockerfile: Dockerfile.backend
-
-x-backend-environment: &backend-environment
-  AGRI_DB_URL: ${AGRI_DB_URL:-jdbc:postgresql://postgres.railway.internal:5432/smart_agriculture}
-  AGRI_DB_USERNAME: ${AGRI_DB_USERNAME:?Set AGRI_DB_USERNAME in Railway}
-  AGRI_DB_PASSWORD: ${AGRI_DB_PASSWORD:?Set AGRI_DB_PASSWORD in Railway}
-  EUREKA_URL: ${EUREKA_URL:-http://eureka-server.railway.internal:8761/eureka/}
-
-x-backend-dependencies: &backend-dependencies
-  postgres:
-    condition: service_healthy
-  eureka-server:
-    condition: service_started
-
 services:
   postgres:
     image: postgres:17-alpine
@@ -29,21 +13,18 @@ services:
       timeout: 5s
       retries: 20
 
-  eureka-server:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: eureka-server
-    expose:
-      - "8761"
-
   authentication-service:
     build:
-      <<: *backend-build
+      context: .
+      dockerfile: Dockerfile.backend
       args:
         MODULE: authentication-service
     environment:
-      <<: *backend-environment
+      AGRI_DB_URL: jdbc:postgresql://postgres.railway.internal:5432/smart_agriculture
+      AGRI_DB_USERNAME: ${AGRI_DB_USERNAME:?Set AGRI_DB_USERNAME in Railway}
+      AGRI_DB_PASSWORD: ${AGRI_DB_PASSWORD:?Set AGRI_DB_PASSWORD in Railway}
+      EUREKA_CLIENT_ENABLED: "false"
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-https://smart-agriculture-precision.netlify.app}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in Railway}
       SMTP_HOST: ${SMTP_HOST:-localhost}
       SMTP_PORT: ${SMTP_PORT:-1025}
@@ -53,75 +34,11 @@ services:
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-no-reply@smart-agriculture.local}
       PASSWORD_RESET_OTP_MINUTES: ${PASSWORD_RESET_OTP_MINUTES:-10}
-    depends_on: *backend-dependencies
-    expose:
-      - "8080"
-
-  farm-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: farm-service
-    environment: *backend-environment
-    depends_on: *backend-dependencies
-    expose:
-      - "8081"
-
-  sensor-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: sensor-service
-    environment: *backend-environment
-    depends_on: *backend-dependencies
-    expose:
-      - "8082"
-
-  weather-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: weather-service
-    environment: *backend-environment
-    depends_on: *backend-dependencies
-    expose:
-      - "8083"
-
-  crop-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: crop-service
-    environment: *backend-environment
-    depends_on: *backend-dependencies
-    expose:
-      - "8084"
-
-  irrigation-service:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: irrigation-service
-    environment: *backend-environment
-    depends_on: *backend-dependencies
-    expose:
-      - "8085"
-
-  api-gateway:
-    build:
-      <<: *backend-build
-      args:
-        MODULE: api-gateway
-    environment:
-      <<: *backend-environment
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in Railway}
-      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-https://smart-agriculture-precision.netlify.app}
     depends_on:
-      <<: *backend-dependencies
-      authentication-service:
-        condition: service_started
+      postgres:
+        condition: service_healthy
     ports:
-      - "8000:8000"
+      - "8080:8080"
 
 volumes:
   postgres_data:

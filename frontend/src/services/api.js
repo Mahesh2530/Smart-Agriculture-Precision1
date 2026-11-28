@@ -9,7 +9,7 @@ export function setSession(token, role, username) {
 export function clearSession() { sessionStorage.clear(); }
 export async function request(path, options = {}) {
   if (!API) {
-    throw new Error('The backend is not connected to this preview. Deploy the API Gateway and set VITE_API_BASE_URL in Netlify.');
+    throw new Error('The backend is not connected to this preview. Deploy the API and set VITE_API_BASE_URL in Netlify.');
   }
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   const token = getToken();

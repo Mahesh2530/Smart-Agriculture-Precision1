@@ -3,9 +3,9 @@ FROM maven:3.9-eclipse-temurin-17 AS build
 
 WORKDIR /workspace
 COPY . .
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -U -DskipTests package
-
 ARG MODULE
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -U -DskipTests -pl "${MODULE}" -am package
+
 RUN jar_path="$(find "${MODULE}/target" -maxdepth 1 -type f -name '*.jar' ! -name '*.original' | head -n 1)" \
     && test -n "$jar_path" \
     && cp "$jar_path" /workspace/app.jar

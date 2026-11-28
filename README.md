@@ -134,11 +134,11 @@ The root `netlify.toml` configures the `frontend` directory, Node.js 22, `npm ci
 
 This deployment is frontend-only: Netlify does not run the Java microservices. Without a public API, sign-in and data operations show a clear backend-not-connected message. Once the backend is hosted, add `VITE_API_BASE_URL` to the Netlify site's build environment (the public API Gateway URL, with no trailing slash), redeploy, and configure the Gateway's `FRONTEND_ORIGIN` to the Netlify site origin. Do not put credentials in frontend environment variables; Vite variables are included in browser-visible build output.
 
-## Deploy the backend to Railway
+## Deploy login and registration to Railway
 
-Use the root `compose.railway.yaml` for the core backend workflow: PostgreSQL, Eureka, API Gateway, Authentication, Farm, Sensor, Crop, Weather, and Irrigation. It omits the Netlify frontend, local Mailpit, Analytics, Telemetry, and Groundwater for now. Railway supports importing Docker Compose services. Keep the PostgreSQL volume enabled, make only `api-gateway` public on port `8000`, and leave the database, Eureka, and domain services on Railway's private network. The existing `compose.yaml` remains the full local development setup.
+The root `compose.railway.yaml` deploys only the Authentication service and PostgreSQL. Railway supports importing Docker Compose services. This is enough for registration and login, but not the farm, sensor, crop, weather, irrigation, analytics, telemetry, or groundwater features. Keep the PostgreSQL volume enabled and make only the Authentication service public on port `8080`.
 
-Set these project variables in Railway before deploying:
+Set these variables in Railway before deploying:
 
 ```text
 AGRI_DB_USERNAME=<database username>
@@ -146,9 +146,9 @@ AGRI_DB_PASSWORD=<strong database password>
 JWT_SECRET=<random secret of at least 32 bytes>
 ```
 
-The Gateway's `FRONTEND_ORIGIN` defaults to `https://smart-agriculture-precision.netlify.app`; override it in Railway if the Netlify site URL changes. The Railway Compose file defaults database and Eureka connections to `postgres.railway.internal` and `eureka-server.railway.internal`; override `AGRI_DB_URL` or `EUREKA_URL` only if Railway assigns different private hostnames. For password-reset email, configure valid `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, and `AUTH_EMAIL_FROM` values in Railway. Without a real SMTP provider, registration and login can work, but OTP email delivery will not. Never use `.env.example` demo credentials in Railway.
+The Authentication service disables Eureka in this deployment and allows browser requests from `https://smart-agriculture-precision.netlify.app`. After deployment, set Netlify's `VITE_API_BASE_URL` to the public Authentication service URL and trigger a new frontend deployment. Without a real SMTP provider, password-reset OTP email will not work. Never use `.env.example` demo credentials in Railway.
 
-After the Gateway is healthy, generate its public domain and set that URL as Netlify's `VITE_API_BASE_URL`, then redeploy the frontend. Analytics, telemetry, and groundwater endpoints are not deployed in this reduced configuration, so those frontend features will remain unavailable. Railway usage is metered; even this core stack runs eight Java services plus PostgreSQL, so review the usage estimate and limits before deploying.
+Railway's workspace restriction must be cleared before it can create or deploy these services; reducing the service count does not bypass an account-level restriction. Railway usage is metered, so check the estimate before deploying.
 
 ## Actuator endpoints
 
